@@ -98,29 +98,48 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const port = process.env.PORT || 3001;
 
-// CORS configuration for production
+// CORS configuration for AfterAds deployment
 const corsOptions = {
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:5175',
-    'http://localhost:5176', 
-    'http://localhost:3000',
-    'https://ghemf.netlify.app',  // Old Netlify URL (keep for backup)
-    'https://ghemf.netlify.app/', // With trailing slash
-    // Custom domains - PRODUCTION READY 🚀
-    'https://ghem.store',     
-    'http://localhost:8081',     // Expo web development server
-    'http://localhost:8082',     // Expo web development server
-    'http://localhost:8083',     // Expo web development serve
-    'http://localhost:8084',     // Expo web development serve
-    'http://localhost:8085',     // Expo web development serve
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
     
-    // Main domain
-    'https://www.ghem.store',     // With www
-    'http://ghem.store',          // HTTP version (for redirects)
-    'http://www.ghem.store',      // HTTP with www
-  ],
+    const allowedOrigins = [
+      // Development URLs
+      'http://localhost:5173',
+      'http://localhost:5174',
+      'http://localhost:5175',
+      'http://localhost:5176', 
+      'http://localhost:3000',
+      'http://localhost:8081',     // Expo web development server
+      'http://localhost:8082',     // Expo web development server
+      'http://localhost:8083',     // Expo web development server
+      'http://localhost:8084',     // Expo web development server
+      'http://localhost:8085',     // Expo web development server
+      
+      // AfterAds Production URLs
+      'https://afterads.netlify.app',
+      'https://afterads.netlify.app/',
+      'https://afterads-frontend.netlify.app',
+      'https://afterads-frontend.netlify.app/',
+      
+      // Future custom domain (when available)
+      'https://afterads.store',
+      'https://www.afterads.store',
+      'http://afterads.store',
+      'http://www.afterads.store',
+    ];
+    
+    console.log('🔍 CORS Origin Check:', origin);
+    
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      console.log('✅ CORS Origin Allowed:', origin);
+      callback(null, true);
+    } else {
+      console.log('❌ CORS Origin Blocked:', origin);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -180,6 +199,34 @@ const handleMulterError = (err, req, res, next) => {
 
 // Middleware
 app.use(cors(corsOptions));
+
+// Additional CORS middleware to ensure headers are set correctly
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  console.log('🌐 Request from origin:', origin);
+  
+  // Set CORS headers manually as backup
+  if (origin && (
+    origin.includes('afterads.netlify.app') ||
+    origin.includes('localhost') ||
+    origin.includes('afterads.store')
+  )) {
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,PATCH,OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Requested-With');
+    console.log('✅ Manual CORS headers set for:', origin);
+  }
+  
+  // Handle preflight requests
+  if (req.method === 'OPTIONS') {
+    console.log('🔄 Handling OPTIONS preflight request');
+    return res.status(200).end();
+  }
+  
+  next();
+});
+
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/images', express.static(path.join(__dirname, 'public/images')));
