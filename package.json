@@ -1,6 +1,6 @@
 {
-  "name": "mawasiem-backend",
-  "version": "0.0.0",
+  "name": "afterads-backend",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "server": "node server-mongodb.js",
